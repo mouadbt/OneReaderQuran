@@ -1,6 +1,7 @@
 package io.github.mouadbt.onereaderquran
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.mouadbt.onereaderquran.data.Pos
 import io.github.mouadbt.onereaderquran.data.Prefs
 import io.github.mouadbt.onereaderquran.ui.AppTheme
 import io.github.mouadbt.onereaderquran.ui.HomeScreen
@@ -44,6 +46,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable && savedInstanceState == null) {
+            // adb shell am start ... --es open 2:255  (debug builds only)
+            Regex("""(\d{1,3}):(\d{1,3})""").matchEntire(intent.getStringExtra("open").orEmpty())?.let {
+                vm.openOnStart = Pos(it.groupValues[1].toInt(), it.groupValues[2].toInt())
+            }
+        }
         setContent { App(vm, onLanguageChanged = { recreate() }) }
     }
 

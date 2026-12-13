@@ -38,9 +38,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(Screen.Home)
         private set
 
+    /** Debug builds only: an ayah to open once the text is loaded (used for screenshots). */
+    var openOnStart: Pos? = null
+
     init {
         viewModelScope.launch {
-            _quran.value = withContext(Dispatchers.IO) {
+            val loaded = withContext(Dispatchers.IO) {
                 try {
                     val assets = app.assets
                     val text = assets.open("quran/quran-uthmani.txt").use { it.readBytes() }
@@ -49,6 +52,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Exception) {
                     LoadState.Failed(e.message ?: e.toString())
                 }
+            }
+            _quran.value = loaded
+            val p = openOnStart
+            if (loaded is LoadState.Ready && p != null && p.sura in 1..114 &&
+                p.aya in 1..loaded.quran.sura(p.sura).ayas
+            ) {
+                screen = Screen.Reader(p)
             }
         }
     }

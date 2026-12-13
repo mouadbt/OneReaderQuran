@@ -1,8 +1,8 @@
 name: Fetch Quran data
 
-# Downloads the Quran text and metadata from tanzil.net and the Amiri Quran font from its
-# official release, byte for byte, records their SHA-256 in tools/quran.lock.json, writes a
-# letter-by-letter cross-check against an independent copy, and commits the result.
+# Downloads, byte for byte, the King Fahd Complex Quran text and font (each checked against
+# quran.com's copy), the Tanzil text and metadata, and the Amiri Quran font. Records their SHA-256
+# in tools/quran.lock.json, builds app/src/main/assets/quran/hafs.tsv, and commits the result.
 on:
   workflow_dispatch:
   push:
@@ -27,7 +27,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets app/src/main/res/font tools/quran.lock.json tools/crosscheck-report.md
+          git add app/src/main/assets app/src/main/res/font tools/quran.lock.json tools/kfgqpc tools/kfgqpc-check.md
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Fetch Quran text, metadata and font from official sources"
+          git commit -m "Fetch Quran text, metadata and fonts from official sources"
+          git pull --rebase -q origin "${GITHUB_REF_NAME}" || true
           git push

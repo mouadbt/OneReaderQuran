@@ -6,19 +6,26 @@ byte for byte as served. Nothing here edits the Quran text. The SHA-256 of every
 goes into tools/quran.lock.json, and verify_quran.py checks it on every build.
 
 Sources:
-  - Quran text: Tanzil Project, Uthmani script (Hafs), https://tanzil.net  (CC BY 3.0, verbatim only)
-  - Metadata (surah list, juz, hizb quarters, pages, sajdahs): Tanzil Project
-  - Font: Amiri Quran, https://github.com/aliftype/amiri  (SIL Open Font License 1.1)
-A second, independent copy (quran.com API) is used only to cross-check the text letter by letter.
+  - Quran text shown in the app: King Fahd Glorious Qur'an Printing Complex (KFGQPC), Hafs text v18
+    and its font (https://qurancomplex.gov.sa/en/techquran/dev/), from the public mirror
+    github.com/thetruetruth/quran-data-kfgqpc. Free to use; must not be changed or sold.
+    Two gates before anything is saved:
+      * every ayah must be identical to quran.com's copy of the same KFGQPC text (text_qpc_hafs);
+      * the font must be byte for byte the copy quran.com serves.
+    tools/quran_assets.py then builds app/src/main/assets/quran/hafs.tsv from it.
+  - Standard-Unicode copy of the text, used only when the user copies or shares an ayah:
+    Tanzil Project, Uthmani script (Hafs), https://tanzil.net  (CC BY 3.0, verbatim only)
+  - Surah names and hizb quarters that begin a surah: Tanzil Project metadata
+  - Font for surah names: Amiri Quran, https://github.com/aliftype/amiri  (SIL Open Font License 1.1)
 """
 import datetime
 import hashlib
 import io
 import json
 import os
+import re
 import sys
 import time
-import unicodedata
 import urllib.request
 import zipfile
 
@@ -29,16 +36,23 @@ META_PATH = os.path.join(ASSETS, "quran", "quran-data.xml")
 FONT_PATH = os.path.join(ROOT, "app", "src", "main", "res", "font", "amiri_quran.ttf")
 FONT_LICENSE_PATH = os.path.join(ASSETS, "licenses", "amiri-OFL.txt")
 LOCK_PATH = os.path.join(ROOT, "tools", "quran.lock.json")
-REPORT_PATH = os.path.join(ROOT, "tools", "crosscheck-report.md")
+KFGQPC_JSON_PATH = os.path.join(ROOT, "tools", "kfgqpc", "hafsData_v18.json")
+KFGQPC_FONT_PATH = os.path.join(ROOT, "app", "src", "main", "res", "font", "kfgqpc_hafs.ttf")
+HAFS_TSV_PATH = os.path.join(ASSETS, "quran", "hafs.tsv")
+KFGQPC_REPORT_PATH = os.path.join(ROOT, "tools", "kfgqpc-check.md")
 
 # Tanzil download form, as used by https://tanzil.net/download/ (agree=true accepts the terms of use).
 TEXT_URL = ("https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=true&alef=true"
             "&tatweel=true&quranType=uthmani&outType=txt-2&agree=true")
 META_URLS = ["https://tanzil.net/res/text/metadata/quran-data.xml"]
 AMIRI_RELEASE_API = "https://api.github.com/repos/aliftype/amiri/releases/latest"
-CROSSCHECK_URLS = [
-    ("quran.com API v4, text_uthmani", "https://api.quran.com/api/v4/quran/verses/uthmani", "text_uthmani"),
-]
+KFGQPC_MIRROR = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs"
+KFGQPC_JSON_URL = KFGQPC_MIRROR + "/data/hafsData_v18.json"
+KFGQPC_FONT_URL = KFGQPC_MIRROR + "/font/hafs.18.ttf"
+# Second copies, used only to check the ones above.
+QURAN_COM_QPC_URL = "https://api.quran.com/api/v4/quran/verses/qpc_hafs"
+QURAN_COM_FONT_URL = ("https://raw.githubusercontent.com/quran/quran.com-frontend-next/production/public/fonts/"
+                      "quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf")
 
 UA = {"User-Agent": "OneReaderQuran-data-fetch/1.0 (+GitHub Actions)"}
 
@@ -82,54 +96,40 @@ def parse_text(raw):
     return ayahs
 
 
-# Letters-only form used ONLY to compare two sources. It is never shown or stored in the app.
-DROP = set("ـ۝۞۩ۥۦ")
-FOLD = {"ٱ": "ا"}  # alef wasla -> alef
+def comparable(t):
+    """Whitespace (space or no-break space) collapsed and the ayah number at the end removed.
+    Used ONLY to compare two copies of the KFGQPC text; every other character must be identical."""
+    t = re.sub(r"[\s\u00a0]+", " ", t).strip()
+    return re.sub(r" ?[\u0660-\u0669]+$", "", t).strip()
 
 
-def skeleton(s):
-    out = []
-    for ch in s:
-        if unicodedata.category(ch) in ("Mn", "Me", "Cf", "Zs", "Nd") or ch in DROP or ch.isspace():
+def check_kfgqpc_text(data, qcom):
+    """Returns (report lines, number of ayahs that differ). Differences only in the ۞ quarter sign
+    are listed but not counted, because the hizb quarters are checked against Tanzil separately."""
+    other = {v["verse_key"]: v["text_qpc_hafs"] for v in qcom["verses"]}
+    diffs, rub_only = [], []
+    for v in data:
+        key = f'{v["sora"]}:{v["aya_no"]}'
+        o = other.get(key)
+        mine = comparable(v["aya_text"])
+        if o is None:
+            diffs.append((key, mine, "(missing)"))
             continue
-        out.append(FOLD.get(ch, ch))
-    return "".join(out)
-
-
-def crosscheck(ayahs):
-    lines = ["# Quran text cross-check", "",
-             f"Run: {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}", "",
-             "Tanzil Uthmani text compared, ayah by ayah, with an independent copy. Only letters are compared:",
-             "diacritics, pause marks, spaces and tatweel are removed from BOTH sides first, because the two",
-             "sources encode those marks differently. Every difference listed here is reviewed by hand.", ""]
-    ok_any = False
-    for label, url, field in CROSSCHECK_URLS:
-        try:
-            data = json.loads(get(url))
-            other = {v["verse_key"]: v[field] for v in data["verses"]}
-        except Exception as e:  # noqa: BLE001
-            lines += [f"## {label}", "", f"Not available: {e}", ""]
+        theirs = comparable(o)
+        if mine == theirs:
             continue
-        ok_any = True
-        diffs = []
-        for s, a, t in ayahs:
-            o = other.get(f"{s}:{a}")
-            if o is None:
-                diffs.append((s, a, "missing in second source", "", ""))
-                continue
-            mine = skeleton(t)
-            theirs = skeleton(o)
-            if mine != theirs:
-                diffs.append((s, a, "letters differ", mine, theirs))
-        extra = len(other) - len(ayahs)
-        lines += [f"## {label}", "", f"Ayahs in second source: {len(other)} (Tanzil: {len(ayahs)}, difference {extra})",
-                  f"Ayahs whose letters differ: {len(diffs)}", ""]
-        for s, a, why, m, o in diffs[:400]:
-            lines += [f"- {s}:{a} {why}", f"  - Tanzil: `{m}`", f"  - Other:  `{o}`"]
-        lines.append("")
-    if not ok_any:
-        lines.append("No second source could be reached. The cross-check must be run again before a release.")
-    return "\n".join(lines) + "\n"
+        if mine.replace("۞", "").strip() == theirs.replace("۞", "").strip():
+            rub_only.append(key)
+        else:
+            diffs.append((key, mine, theirs))
+    lines = [f"- Ayahs in quran.com copy: {len(other)} (KFGQPC file: {len(data)})",
+             f"- Ayahs that differ: {len(diffs)}",
+             f"- Ayahs that differ only in the ۞ sign: {len(rub_only)} {' '.join(rub_only[:40])}", ""]
+    for key, m, o in diffs[:30]:
+        lines += [f"- {key}", f"  - KFGQPC file: `{m}`", f"  - quran.com:   `{o}`",
+                  "  - code points: " + " ".join(f"{ord(c):04X}" for c in m),
+                  "  - code points: " + " ".join(f"{ord(c):04X}" for c in o)]
+    return lines, len(diffs) + max(0, len(data) - len(other))
 
 
 def main():
@@ -166,10 +166,53 @@ def main():
     save(FONT_PATH, font)
     save(FONT_LICENSE_PATH, z.read(ofl_name))
 
-    # 4. Lock file
+    # 4. King Fahd Complex text and font (shown in the app), each checked against quran.com's copy
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import quran_assets  # noqa: E402
+
+    kjson = get(KFGQPC_JSON_URL)
+    data = json.loads(kjson.decode("utf-8"))
+    qcom = json.loads(get(QURAN_COM_QPC_URL))
+    report, bad = check_kfgqpc_text(data, qcom)
+    kfont = get(KFGQPC_FONT_URL)
+    qfont = get(QURAN_COM_FONT_URL)
+    font_same = sha256(kfont) == sha256(qfont)
+    report = ["# King Fahd Complex text check", "",
+              f"Run: {datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}", "",
+              f"Text: {KFGQPC_JSON_URL}", f"compared ayah by ayah with {QURAN_COM_QPC_URL}.",
+              "Only spaces and the ayah number at the end are ignored; every letter and mark must be identical.", ""] \
+        + report + ["", f"Font: {KFGQPC_FONT_URL}", f"sha256 {sha256(kfont)}",
+                    f"quran.com copy ({QURAN_COM_FONT_URL}): sha256 {sha256(qfont)}",
+                    f"Identical: {'yes' if font_same else 'NO'}", ""]
+    os.makedirs(os.path.dirname(KFGQPC_REPORT_PATH), exist_ok=True)
+    with open(KFGQPC_REPORT_PATH, "w", encoding="utf-8") as f:
+        f.write("\n".join(report))
+    print("\n".join(report)[:6000])
+    if bad:
+        fail(f"KFGQPC text differs from quran.com's copy in {bad} ayahs; nothing saved. See the log above.")
+    if not font_same:
+        fail("KFGQPC font differs from quran.com's copy; nothing saved.")
+    try:
+        tsv = quran_assets.build(kjson, meta)
+    except quran_assets.DataError as e:
+        fail(f"KFGQPC data: {e}")
+    save(KFGQPC_JSON_PATH, kjson)
+    save(KFGQPC_FONT_PATH, kfont)
+    save(HAFS_TSV_PATH, tsv)
+
+    # 5. Lock file
+    kfgqpc_terms = ("King Fahd Glorious Qur'an Printing Complex: free to use; must not be modified or sold "
+                    "(https://qurancomplex.gov.sa/en/techquran/dev/)")
     lock = {
         "fetched_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "files": {
+            "app/src/main/assets/quran/hafs.tsv": {
+                "sha256": sha256(tsv), "source": "built by tools/quran_assets.py from tools/kfgqpc/hafsData_v18.json",
+                "license": kfgqpc_terms},
+            "tools/kfgqpc/hafsData_v18.json": {"sha256": sha256(kjson), "source": KFGQPC_JSON_URL,
+                                               "checked_against": QURAN_COM_QPC_URL, "license": kfgqpc_terms},
+            "app/src/main/res/font/kfgqpc_hafs.ttf": {"sha256": sha256(kfont), "source": KFGQPC_FONT_URL,
+                                                      "checked_against": QURAN_COM_FONT_URL, "license": kfgqpc_terms},
             "app/src/main/assets/quran/quran-uthmani.txt": {"sha256": sha256(text), "source": TEXT_URL,
                                                              "license": "Tanzil Project, CC BY 3.0, verbatim copies only"},
             "app/src/main/assets/quran/quran-data.xml": {"sha256": sha256(meta), "source": meta_url,
@@ -181,12 +224,8 @@ def main():
     with open(LOCK_PATH, "w", encoding="utf-8") as f:
         json.dump(lock, f, indent=2, ensure_ascii=False)
         f.write("\n")
-
-    # 5. Independent cross-check (report only; reviewed by a person)
-    with open(REPORT_PATH, "w", encoding="utf-8") as f:
-        f.write(crosscheck(ayahs))
-    print(open(REPORT_PATH, encoding="utf-8").read()[:3000])
-    print("text sha256", sha256(text))
+    print("hafs.tsv sha256", sha256(tsv))
+    print("tanzil text sha256", sha256(text))
 
 
 if __name__ == "__main__":

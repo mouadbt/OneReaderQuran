@@ -10,6 +10,11 @@ rm -f "$OUT"/*.png
 
 adb install -r "$APK"
 
+# No "app isn't responding" dialogs from the emulator's own apps in the pictures.
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_HOME
+sleep 20
+
 # Clean status bar: fixed clock, full battery, no notifications.
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
@@ -21,6 +26,7 @@ demo notifications -e visible false
 
 shot() {
   sleep "${2:-5}"
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   adb exec-out screencap -p > "$OUT/$1.png"
   echo "saved $1.png"
 }

@@ -1,5 +1,5 @@
 <p>OneReader Quran is a calm, simple Quran reader. It works fully offline, asks for no permissions, and shows no ads.</p>
-<p><b>Verified text.</b> The Quran text is the Tanzil Project's Uthmani text (riwayah Hafs), verified against the Madinah Mushaf. It is bundled exactly as published. Every build checks it, and the app checks its fingerprint each time it starts. If the text were ever changed, the app would refuse to show it.</p>
+<p><b>Official text.</b> The Quran text and font are those of the King Fahd Glorious Qur'an Printing Complex in Madinah (Uthmani script, riwayah Hafs). The text is bundled exactly as published and was checked ayah by ayah against a second copy. Every build checks it, and the app checks its fingerprint each time it starts. If the text were ever changed, the app would refuse to show it.</p>
 <ul>
 <li>Browse by surah, juz and hizb, with Madinah Mushaf page numbers</li>
 <li>Continue reading where you stopped</li>
@@ -10,4 +10,4 @@
 <li>Black and white by default, with optional Material You device colors</li>
 <li>English, Arabic and French interface</li>
 </ul>
-<p>Quran text: Tanzil Project (tanzil.net), CC BY 3.0, used verbatim. Font: Amiri Quran, SIL Open Font License.</p>
+<p>Quran text and font: King Fahd Glorious Qur'an Printing Complex (qurancomplex.gov.sa), used without change. Copy/share text and surah names: Tanzil Project (tanzil.net), CC BY 3.0, verbatim. Surah-name font: Amiri Quran, SIL Open Font License.</p>

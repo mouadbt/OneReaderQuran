@@ -115,8 +115,9 @@ import kotlinx.coroutines.launch
 private class Chunk(val page: Int, val ayahs: List<Ayah>, val text: AnnotatedString, val ranges: List<IntRange>)
 
 /**
- * Builds the text shown for each page. Each ayah's text is appended exactly as stored; only a
- * non-breaking space and the ayah number ornament ﴿n﴾ are added after it.
+ * Builds the text shown for each page. Each ayah's text is appended exactly as stored (it already
+ * ends with its number, which the King Fahd font draws as the ayah-end sign); ayahs are separated
+ * by a space.
  */
 private fun buildChunks(quran: Quran, sura: Int): List<Chunk> {
     val out = ArrayList<Chunk>()
@@ -128,9 +129,7 @@ private fun buildChunks(quran: Quran, sura: Int): List<Chunk> {
         val ranges = ArrayList<IntRange>(cur.size)
         for (a in cur) {
             val start = b.length
-            b.append(quran.bodyOf(a))
-            b.append(' ')
-            b.append("﴿" + ArabicSearch.arabicDigits(a.aya) + "﴾")
+            b.append(a.text)
             ranges += start until b.length
             b.append(' ')
         }
@@ -300,7 +299,7 @@ fun ReaderScreen(vm: AppViewModel, quran: Quran, target: Pos) {
                 if (quran.hasBasmalaHeader(sura)) {
                     item(key = "basmala") {
                         Text(
-                            quran.basmalaHeader(sura),
+                            quran.basmala,
                             fontFamily = QuranFont,
                             fontSize = (settings.textSize + 2).sp,
                             lineHeight = ((settings.textSize + 2) * 2f).sp,
@@ -496,7 +495,7 @@ private fun ReaderHeader(
                     )
                 }
                 if (!isArabicUi()) {
-                    Text(s.name, fontFamily = QuranFont, fontSize = 30.sp, color = cs.onSurface, style = TextStyle(textDirection = TextDirection.Rtl))
+                    Text(s.name, fontFamily = ArabicFont, fontSize = 30.sp, color = cs.onSurface, style = TextStyle(textDirection = TextDirection.Rtl))
                 }
             }
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -549,7 +548,7 @@ private fun AyahText(
         style = TextStyle(
             fontFamily = QuranFont,
             fontSize = fontSize.sp,
-            lineHeight = (fontSize * 2.8f).sp,
+            lineHeight = (fontSize * 2.1f).sp,
             textAlign = TextAlign.Justify,
             textDirection = TextDirection.Rtl,
             color = cs.onSurface,
@@ -719,7 +718,7 @@ private fun BrightnessControl(brightness: Float, theme: ThemeMode, onBrightness:
 
 private fun ayahShareText(quran: Quran, a: Ayah): String {
     val s = quran.sura(a.sura)
-    return quran.bodyOf(a) + " ﴿" + ArabicSearch.arabicDigits(a.aya) + "﴾\n— ${s.name} (${s.tname}) ${a.sura}:${a.aya}"
+    return quran.copyText(a) + " ﴿" + ArabicSearch.arabicDigits(a.aya) + "﴾\n— ${s.name} (${s.tname}) ${a.sura}:${a.aya}"
 }
 
 private fun copyAyah(context: Context, quran: Quran, a: Ayah) {

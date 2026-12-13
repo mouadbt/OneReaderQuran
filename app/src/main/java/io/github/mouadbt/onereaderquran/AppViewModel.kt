@@ -46,9 +46,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val loaded = withContext(Dispatchers.IO) {
                 try {
                     val assets = app.assets
+                    val hafs = assets.open("quran/hafs.tsv").use { it.readBytes() }
                     val text = assets.open("quran/quran-uthmani.txt").use { it.readBytes() }
                     val meta = assets.open("quran/quran-data.xml").use { it.readBytes() }
-                    LoadState.Ready(QuranParser.load(text, meta))
+                    LoadState.Ready(QuranParser.load(hafs, text, meta))
                 } catch (e: Exception) {
                     LoadState.Failed(e.message ?: e.toString())
                 }

@@ -60,8 +60,9 @@
     <string name="hide_bar">Masquer la barre au défilement</string>
     <string name="hide_bar_sub">Réapparaît quand vous remontez</string>
     <string name="about">À propos et sources</string>
-    <string name="about_text">Texte du Coran : Tanzil Project (tanzil.net), écriture uthmani, riwayah Hafs. Utilisé tel quel sous licence Creative Commons Attribution 3.0. L\'application vérifie le texte à chaque démarrage et n\'affiche jamais un texte modifié.\n\nPolice : Amiri Quran de Khaled Hosny, SIL Open Font License 1.1.\n\nApplication : logiciel libre sous GPL-3.0. Sans internet, sans publicité, sans pistage.</string>
-    <string name="open_tanzil">Visiter tanzil.net</string>
+    <string name="about_text">Texte du Coran : Complexe du Roi Fahd pour l\'impression du Saint Coran (qurancomplex.gov.sa), écriture uthmani, riwayah Hafs, affiché avec la police Hafs du Complexe. Utilisé tel que publié, sans aucune modification. Chaque verset a été comparé à la copie de quran.com du même texte : identique. L\'application vérifie le texte à chaque démarrage et n\'affiche jamais un texte modifié.\n\nLa copie et le partage utilisent le texte du Tanzil Project (tanzil.net) en Unicode standard, pour qu\'il s\'affiche correctement dans les autres applications. Texte Tanzil et noms des sourates : Creative Commons Attribution 3.0, sans modification.\n\nPolice des noms de sourates : Amiri Quran de Khaled Hosny, SIL Open Font License 1.1.\n\nApplication : logiciel libre sous GPL-3.0. Sans internet, sans publicité, sans pistage.</string>
+    <string name="open_kfgqpc">qurancomplex.gov.sa</string>
+    <string name="open_tanzil">tanzil.net</string>
     <string name="auto_brightness">Auto</string>
     <string name="next_surah">Suivante : %s</string>
     <string name="go_to">Aller à %1$s %2$s</string>

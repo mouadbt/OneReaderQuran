@@ -61,8 +61,9 @@
     <string name="hide_bar">Hide bar on scroll</string>
     <string name="hide_bar_sub">Shows again when you scroll up</string>
     <string name="about">About and sources</string>
-    <string name="about_text">Quran text: Tanzil Project (tanzil.net), Uthmani script, riwayah Hafs. Used verbatim under the Creative Commons Attribution 3.0 license. The app checks the text against its verified fingerprint every time it starts and never shows a changed text.\n\nFont: Amiri Quran by Khaled Hosny, SIL Open Font License 1.1.\n\nApp: free software under GPL-3.0. No internet access, no ads, no tracking.</string>
-    <string name="open_tanzil">Visit tanzil.net</string>
+    <string name="about_text">Quran text: King Fahd Glorious Qur\'an Printing Complex (qurancomplex.gov.sa), Uthmani script, riwayah Hafs, shown with the Complex\'s Hafs font. Used as published, without any change. Every ayah was compared with quran.com\'s copy of the same text and is identical. The app checks the text against its verified fingerprint every time it starts and never shows a changed text.\n\nCopy and share use the Tanzil Project text (tanzil.net) in standard Unicode, so other apps show it correctly. Tanzil text and surah names: Creative Commons Attribution 3.0, used verbatim.\n\nFont for surah names: Amiri Quran by Khaled Hosny, SIL Open Font License 1.1.\n\nApp: free software under GPL-3.0. No internet access, no ads, no tracking.</string>
+    <string name="open_kfgqpc">qurancomplex.gov.sa</string>
+    <string name="open_tanzil">tanzil.net</string>
     <string name="auto_brightness">Auto</string>
     <string name="next_surah">Next: %s</string>
     <string name="go_to">Go to %1$s %2$s</string>

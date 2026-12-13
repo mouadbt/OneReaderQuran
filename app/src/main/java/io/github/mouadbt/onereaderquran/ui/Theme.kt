@@ -94,8 +94,14 @@ private val MonoDark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF303030),
 )
 
-/** Amiri Quran (SIL Open Font License), downloaded from its official release by CI. */
-val QuranFont = FontFamily(Font(R.font.amiri_quran))
+/**
+ * King Fahd Glorious Qur'an Printing Complex Hafs font (v18), made for the King Fahd text encoding.
+ * Used only for the Quran text. Downloaded by CI and checked against quran.com's copy.
+ */
+val QuranFont = FontFamily(Font(R.font.kfgqpc_hafs))
+
+/** Amiri Quran (SIL Open Font License): surah names and other Arabic labels. */
+val ArabicFont = FontFamily(Font(R.font.amiri_quran))
 
 private val base = Typography()
 

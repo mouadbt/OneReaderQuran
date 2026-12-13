@@ -93,7 +93,7 @@ fun BookmarkSheet(vm: AppViewModel, quran: Quran, pos: Pos, onDismiss: () -> Uni
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Box(Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())) {
                             Text(
-                                quran.bodyOf(ayah),
+                                ayah.text,
                                 fontFamily = QuranFont,
                                 fontSize = 17.sp,
                                 lineHeight = 34.sp,

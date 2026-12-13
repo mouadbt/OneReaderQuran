@@ -167,7 +167,7 @@ private fun SettingsPanel(
                         onLanguageChanged()
                     }
                 },
-                textStyle = { i -> if (i == 1) TextStyle(fontFamily = QuranFont, fontSize = 17.sp) else TextStyle(fontSize = 14.sp) },
+                textStyle = { i -> if (i == 1) TextStyle(fontFamily = ArabicFont, fontSize = 17.sp) else TextStyle(fontSize = 14.sp) },
             )
         }
 
@@ -344,14 +344,19 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.about_text))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for ((label, url) in listOf(
+                        R.string.open_kfgqpc to "https://qurancomplex.gov.sa/en/techquran/dev/",
+                        R.string.open_tanzil to "https://tanzil.net",
+                    )) {
+                        TextButton(onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        }) { Text(stringResource(label)) }
+                    }
+                }
                 Text(stringResource(R.string.version, BuildConfigInfo.versionName(context)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = {
-            TextButton(onClick = {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://tanzil.net"))) }
-            }) { Text(stringResource(R.string.open_tanzil)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

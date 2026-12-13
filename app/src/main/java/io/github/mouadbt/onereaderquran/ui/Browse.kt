@@ -123,7 +123,7 @@ fun ListRow(
                 )
             }
             if (trailingArabic != null) {
-                Text(trailingArabic, fontFamily = QuranFont, fontSize = 21.sp, style = TextStyle(textDirection = TextDirection.Rtl))
+                Text(trailingArabic, fontFamily = ArabicFont, fontSize = 21.sp, style = TextStyle(textDirection = TextDirection.Rtl))
             }
             trailing?.invoke()
         }
@@ -290,7 +290,7 @@ private fun SearchResults(quran: Quran, query: String, onOpen: (Pos) -> Unit, co
     val folded = remember(quran) { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(quran) {
         if (folded.value == null) {
-            folded.value = withContext(Dispatchers.Default) { quran.ayahs.map { ArabicSearch.fold(it.text) } }
+            folded.value = withContext(Dispatchers.Default) { quran.ayahs.map { ArabicSearch.fold(it.simple) } }
         }
     }
     var results by remember { mutableStateOf(Results(emptyList(), emptyList(), emptyList(), false)) }

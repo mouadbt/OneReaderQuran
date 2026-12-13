@@ -5,8 +5,20 @@ import java.io.InputStream
 import java.security.MessageDigest
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** One ayah, exactly as stored in the Tanzil text file. [text] is never changed. */
-data class Ayah(val sura: Int, val aya: Int, val text: String)
+/**
+ * One ayah. None of the three texts is ever changed.
+ *
+ * [text] is the King Fahd Glorious Qur'an Printing Complex (KFGQPC) Hafs text, exactly as in
+ * hafs.tsv. It may begin with ۞ (start of a hizb quarter) and ends with a no-break space and the
+ * ayah's number, which the King Fahd font draws as the ayah-end sign. It is only shown in that font.
+ *
+ * [simple] is the same file's plain spelling without marks. It is used only for search.
+ *
+ * [standard] is the Tanzil Uthmani text in standard Unicode. It is used only when the user copies or
+ * shares an ayah, because other apps cannot draw the King Fahd encoding. In ayah 1 of every surah
+ * except 1 and 9 it starts with the basmala.
+ */
+data class Ayah(val sura: Int, val aya: Int, val text: String, val simple: String, val standard: String)
 
 data class Pos(val sura: Int, val aya: Int) : Comparable<Pos> {
     override fun compareTo(other: Pos): Int =
@@ -39,8 +51,11 @@ class Quran(val ayahs: List<Ayah>, val meta: QuranMeta) {
 
     val suras: List<Sura> get() = meta.suras
 
-    /** The basmala as written in ayah 1:1 of the source text. Never typed by hand. */
-    val basmala: String = ayahs.first().text
+    /**
+     * The basmala header, in the King Fahd text: ayah 1:1 without its number. Never typed by hand.
+     * Shown above every surah except 1 (where it is ayah 1) and 9.
+     */
+    val basmala: String = ayahs.first().text.substringBeforeLast(NBSP)
 
     fun sura(index: Int): Sura = meta.suras[index - 1]
 
@@ -60,39 +75,32 @@ class Quran(val ayahs: List<Ayah>, val meta: QuranMeta) {
         }
     }
 
-    private val basmalaLetters = letters(basmala)
+    private val standardBasmalaLetters = letters(ayahs.first().standard)
 
     /**
      * In the Tanzil text the first ayah of every surah except 1 and 9 starts with the basmala
      * (its first four words). Returns the index of the space after those words, or -1.
      * A prefix only counts when its letters are exactly the basmala's letters.
      */
-    private fun basmalaEnd(a: Ayah): Int {
+    private fun standardBasmalaEnd(a: Ayah): Int {
         if (a.aya != 1 || a.sura == 1 || a.sura == 9) return -1
         var spaces = 0
-        for ((i, c) in a.text.withIndex()) {
+        for ((i, c) in a.standard.withIndex()) {
             if (c == ' ' && ++spaces == 4) {
-                return if (letters(a.text.substring(0, i)) == basmalaLetters) i else -1
+                return if (letters(a.standard.substring(0, i)) == standardBasmalaLetters) i else -1
             }
         }
         return -1
     }
 
     /**
-     * The part of an ayah shown in the text flow. When ayah 1 starts with the basmala, the
-     * basmala is shown as a header above the surah instead (like the printed Mushaf), so the text
-     * is only split at a word boundary; no character is changed or dropped.
+     * The ayah in standard Unicode (Tanzil), for copying and sharing. The basmala that Tanzil writes
+     * at the start of ayah 1 is left out, as it is not part of the ayah (the King Fahd text does the
+     * same). The text is only split at a word boundary; no character is changed.
      */
-    fun bodyOf(a: Ayah): String {
-        val end = basmalaEnd(a)
-        return if (end < 0) a.text else a.text.substring(end + 1)
-    }
-
-    /** The basmala header for a surah, exactly as written at the start of its first ayah. */
-    fun basmalaHeader(sura: Int): String {
-        val a = ayah(sura, 1)
-        val end = basmalaEnd(a)
-        return if (end < 0) basmala else a.text.substring(0, end)
+    fun copyText(a: Ayah): String {
+        val end = standardBasmalaEnd(a)
+        return if (end < 0) a.standard else a.standard.substring(end + 1)
     }
 
     /** True when a basmala header is shown above this surah. */
@@ -113,7 +121,7 @@ class Quran(val ayahs: List<Ayah>, val meta: QuranMeta) {
         return ans
     }
 
-    /** 1-based juz number. */
+    /** 1-based juz number. Juz k starts with hizb quarter 8k-7, where the Mushaf prints its juz mark. */
     fun juzOf(p: Pos): Int = lastAtOrBefore(meta.juzs, p) + 1
 
     /** 1-based hizb number (60 in total). */
@@ -128,32 +136,53 @@ class Quran(val ayahs: List<Ayah>, val meta: QuranMeta) {
     fun isSajda(p: Pos): Boolean = meta.sajdas.contains(p)
 }
 
+private const val NBSP = '\u00A0'
+
+/** One line of hafs.tsv. */
+class HafsRow(val sura: Int, val aya: Int, val page: Int, val quarter: Int, val text: String, val simple: String)
+
 object QuranParser {
 
+    /** Tanzil text file: one "sura|aya|text" line per ayah. */
     fun parseText(input: InputStream): List<Ayah> {
         val out = ArrayList<Ayah>(6236)
         input.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for (raw in lines) {
-                val line = raw.removeSuffix("\r").removePrefix("﻿")
+                val line = raw.removeSuffix("\r").removePrefix("\uFEFF")
                 if (line.isEmpty() || line.startsWith("#")) continue
                 val p1 = line.indexOf('|')
                 val p2 = line.indexOf('|', p1 + 1)
                 require(p1 > 0 && p2 > p1) { "Bad line in Quran text" }
-                out += Ayah(line.substring(0, p1).toInt(), line.substring(p1 + 1, p2).toInt(), line.substring(p2 + 1))
+                val text = line.substring(p2 + 1)
+                out += Ayah(line.substring(0, p1).toInt(), line.substring(p1 + 1, p2).toInt(), text, "", text)
             }
         }
         return out
     }
 
-    fun parseMeta(input: InputStream): QuranMeta {
+    /** hafs.tsv: "sura, aya, page, quarter, text, simple", tab separated, "#" lines are comments. */
+    fun parseHafs(input: InputStream): List<HafsRow> {
+        val out = ArrayList<HafsRow>(6236)
+        input.bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (line in lines) {
+                if (line.isEmpty() || line.startsWith("#")) continue
+                val f = line.split('\t')
+                if (f.size != 6) throw IntegrityException("bad line in hafs.tsv")
+                out += HafsRow(f[0].toInt(), f[1].toInt(), f[2].toInt(), f[3].toInt(), f[4], f[5])
+            }
+        }
+        return out
+    }
+
+    /** Surah list from Tanzil's quran-data.xml (names, ayah counts, Meccan/Medinan). */
+    fun parseSuras(input: InputStream): List<Sura> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(input)
         fun elements(tag: String): List<Element> {
             val nl = doc.getElementsByTagName(tag)
             return (0 until nl.length).map { nl.item(it) as Element }
         }
         fun Element.int(name: String): Int = getAttribute(name).trim().toInt()
-        fun Element.pos(): Pos = Pos(int("sura"), int("aya"))
-        val suras = elements("sura").map {
+        return elements("sura").map {
             Sura(
                 index = it.int("index"),
                 ayas = it.int("ayas"),
@@ -165,13 +194,26 @@ object QuranParser {
                 order = it.getAttribute("order").toIntOrNull() ?: 0,
             )
         }
-        return QuranMeta(
-            suras = suras,
-            juzs = elements("juz").map { it.pos() },
-            quarters = elements("quarter").map { it.pos() },
-            pages = elements("page").map { it.pos() },
-            sajdas = elements("sajda").map { it.pos() },
-        )
+    }
+
+    /**
+     * Pages, hizb quarters, juz and sajdahs from the King Fahd file; surah names from Tanzil.
+     * Checks that every row is the expected ayah and that the numbering only ever steps by one.
+     */
+    fun buildMeta(rows: List<HafsRow>, suras: List<Sura>): QuranMeta {
+        val pages = ArrayList<Pos>(604)
+        val quarters = ArrayList<Pos>(240)
+        val sajdas = ArrayList<Pos>()
+        for (r in rows) {
+            val p = Pos(r.sura, r.aya)
+            if (r.page == pages.size + 1) pages += p else if (r.page != pages.size) throw IntegrityException("page at $p")
+            if (r.quarter == quarters.size + 1) quarters += p else if (r.quarter != quarters.size) {
+                throw IntegrityException("hizb quarter at $p")
+            }
+            if (r.text.contains('\u06E9')) sajdas += p
+        }
+        val juzs = quarters.filterIndexed { i, _ -> i % 8 == 0 }
+        return QuranMeta(suras = suras, juzs = juzs, quarters = quarters, pages = pages, sajdas = sajdas)
     }
 
     fun sha256(bytes: ByteArray): String {
@@ -188,11 +230,21 @@ object QuranParser {
      * Loads and checks the text. Throws [IntegrityException] if anything is off, so the app never
      * shows a text that differs from the verified download.
      */
-    fun load(textBytes: ByteArray, metaBytes: ByteArray): Quran {
-        if (sha256(textBytes) != QuranIntegrity.TEXT_SHA256) throw IntegrityException("text hash")
+    fun load(hafsBytes: ByteArray, standardBytes: ByteArray, metaBytes: ByteArray): Quran {
+        if (sha256(hafsBytes) != QuranIntegrity.HAFS_SHA256) throw IntegrityException("text hash")
+        if (sha256(standardBytes) != QuranIntegrity.TEXT_SHA256) throw IntegrityException("standard text hash")
         if (sha256(metaBytes) != QuranIntegrity.META_SHA256) throw IntegrityException("metadata hash")
-        val ayahs = parseText(textBytes.inputStream())
-        val meta = parseMeta(metaBytes.inputStream())
+        val rows = parseHafs(hafsBytes.inputStream())
+        val standard = parseText(standardBytes.inputStream())
+        if (rows.size != QuranIntegrity.AYAH_COUNT || standard.size != QuranIntegrity.AYAH_COUNT) {
+            throw IntegrityException("ayah count ${rows.size}/${standard.size}")
+        }
+        val ayahs = rows.mapIndexed { i, r ->
+            val t = standard[i]
+            if (t.sura != r.sura || t.aya != r.aya) throw IntegrityException("ayah ${r.sura}:${r.aya}")
+            Ayah(r.sura, r.aya, r.text, r.simple, t.standard)
+        }
+        val meta = buildMeta(rows, parseSuras(metaBytes.inputStream()))
         check(ayahs, meta)
         return Quran(ayahs, meta)
     }
@@ -207,11 +259,17 @@ object QuranParser {
             }
             for (a in 1..s.ayas) {
                 val ay = ayahs[k++]
-                if (ay.sura != i + 1 || ay.aya != a || ay.text.isBlank()) throw IntegrityException("ayah ${i + 1}:$a")
+                if (ay.sura != i + 1 || ay.aya != a || ay.text.isBlank() || ay.simple.isBlank() || ay.standard.isBlank() ||
+                    !ay.text.endsWith("$NBSP" + ArabicSearch.arabicDigits(a))
+                ) {
+                    throw IntegrityException("ayah ${i + 1}:$a")
+                }
             }
         }
-        if (meta.juzs.size != 30 || meta.quarters.size != 240 || meta.pages.size != 604) {
-            throw IntegrityException("juz/hizb/page tables")
+        if (meta.juzs.size != 30 || meta.quarters.size != 240 || meta.pages.size != 604 ||
+            meta.sajdas.size != QuranIntegrity.SAJDA_COUNT
+        ) {
+            throw IntegrityException("juz/hizb/page/sajdah tables")
         }
     }
 }

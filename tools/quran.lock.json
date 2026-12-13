@@ -1,6 +1,23 @@
 {
-  "fetched_utc": "2026-12-13T09:51:48+00:00",
+  "fetched_utc": "2026-12-13T10:57:46+00:00",
   "files": {
+    "app/src/main/assets/quran/hafs.tsv": {
+      "sha256": "7334324a7bd1ec0d8af73d98767eb87735cfd5dee8b15676c3102c559b931a4f",
+      "source": "built by tools/quran_assets.py from tools/kfgqpc/hafsData_v18.json",
+      "license": "King Fahd Glorious Qur'an Printing Complex: free to use; must not be modified or sold (https://qurancomplex.gov.sa/en/techquran/dev/)"
+    },
+    "tools/kfgqpc/hafsData_v18.json": {
+      "sha256": "5d8bb91726e482839d0057633cb1973031e4d706fa9604eea5e08892f20ba140",
+      "source": "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/data/hafsData_v18.json",
+      "checked_against": "https://api.quran.com/api/v4/quran/verses/qpc_hafs",
+      "license": "King Fahd Glorious Qur'an Printing Complex: free to use; must not be modified or sold (https://qurancomplex.gov.sa/en/techquran/dev/)"
+    },
+    "app/src/main/res/font/kfgqpc_hafs.ttf": {
+      "sha256": "a0636e68e375af9552470d67773936f54d536e6586ce2608311b2fe7f9cbec3a",
+      "source": "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/font/hafs.18.ttf",
+      "checked_against": "https://raw.githubusercontent.com/quran/quran.com-frontend-next/production/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf",
+      "license": "King Fahd Glorious Qur'an Printing Complex: free to use; must not be modified or sold (https://qurancomplex.gov.sa/en/techquran/dev/)"
+    },
     "app/src/main/assets/quran/quran-uthmani.txt": {
       "sha256": "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326",
       "source": "https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=true&alef=true&tatweel=true&quranType=uthmani&outType=txt-2&agree=true",

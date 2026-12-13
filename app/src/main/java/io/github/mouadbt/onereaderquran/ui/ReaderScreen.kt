@@ -9,6 +9,7 @@ import android.os.Build
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -32,9 +33,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
@@ -100,13 +103,13 @@ import io.github.mouadbt.onereaderquran.data.Ayah
 import io.github.mouadbt.onereaderquran.data.Pos
 import io.github.mouadbt.onereaderquran.data.Quran
 import io.github.mouadbt.onereaderquran.data.ThemeMode
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** The ayahs of one Mushaf page (within one surah), with the character range of each ayah. */
 private class Chunk(val page: Int, val ayahs: List<Ayah>, val text: AnnotatedString, val ranges: List<IntRange>)
@@ -377,6 +380,16 @@ fun ReaderScreen(vm: AppViewModel, quran: Quran, target: Pos) {
                 }
             }
 
+            // Once the header has scrolled away, keep the text from running under the status bar.
+            val pastHeader by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+            val scrim by animateFloatAsState(if (pastHeader) 1f else 0f, label = "statusScrim")
+            Box(
+                Modifier.fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .alpha(scrim)
+                    .background(cs.surface),
+            )
+
             // Tap outside closes an open panel.
             if (panel != Panel.NONE) {
                 Box(
@@ -536,7 +549,7 @@ private fun AyahText(
         style = TextStyle(
             fontFamily = QuranFont,
             fontSize = fontSize.sp,
-            lineHeight = (fontSize * 2.3f).sp,
+            lineHeight = (fontSize * 2.8f).sp,
             textAlign = TextAlign.Justify,
             textDirection = TextDirection.Rtl,
             color = cs.onSurface,

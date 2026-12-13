@@ -15,9 +15,9 @@ Do this after the `v0.1.0` tag exists on GitHub.
 4. Answer reviewer comments on the merge request. F-Droid builds and signs the app itself.
 
 Notes
-- Reviewers will likely add the "NonFreeAssets" anti-feature because the King Fahd Complex text and
-  font may not be modified (and Tanzil's text is verbatim-only). That is expected for a Quran text
-  and does not block inclusion. If they ask, add `AntiFeatures: NonFreeAssets` to the metadata.
+- The metadata already declares the "NonFreeAssets" anti-feature, because the King Fahd Complex
+  text and font may not be modified (and Tanzil's text is verbatim-only). That is expected for a
+  Quran text and does not block inclusion.
 - Store text and the icon come from `fastlane/metadata/android/`.
 - New versions: bump `versionCode`/`versionName` in `app/build.gradle.kts`, add
   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and push a `vX.Y.Z` tag.

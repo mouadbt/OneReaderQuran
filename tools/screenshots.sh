@@ -26,6 +26,7 @@ demo notifications -e visible false
 
 shot() {
   sleep "${2:-5}"
+  adb shell pidof "$PKG" >/dev/null || echo "warning: app not running before $1"
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   adb exec-out screencap -p > "$OUT/$1.png"
   echo "saved $1.png"
@@ -47,7 +48,11 @@ launch 2:255;  shot 4_ayat_al_kursi
 launch 7:206;  shot 5_sajdah
 launch 112:1;  shot 6_al_ikhlas
 adb shell cmd uimode night yes
-launch 36:1;   shot 7_ya_sin_dark
-launch;        shot 8_home_dark
+sleep 15 # let the launcher and system UI finish switching to dark first
+launch 36:1;   shot 7_ya_sin_dark 8
+launch;        shot 8_home_dark 8
 adb shell cmd uimode night no
 demo exit
+
+echo "---- app log ----"
+adb logcat -d -v time | grep -iE "OneReaderQuran|onereaderquran|AndroidRuntime|FATAL|ANR in" | tail -120 || true

@@ -1,6 +1,10 @@
 # Metadata for https://gitlab.com/fdroid/fdroiddata
 # Copy this file to metadata/io.github.mouadbt.onereaderquran.yml in a fork of fdroiddata,
 # then open a merge request. See fdroid/SUBMIT.md.
+AntiFeatures:
+  NonFreeAssets:
+    en-US: The Quran text and its font, from the King Fahd Glorious Qur'an Printing Complex, may be used
+      freely but must not be modified.
 Categories:
   - Reading
 License: GPL-3.0-or-later

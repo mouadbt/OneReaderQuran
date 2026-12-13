@@ -1,6 +1,8 @@
 package io.github.mouadbt.onereaderquran
 
 import android.app.Application
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +30,8 @@ sealed interface Screen {
     data class Reader(val target: Pos) : Screen
 }
 
+private const val TAG = "OneReaderQuran"
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app)
     val bookmarks = BookmarkStore(app, app.getString(R.string.default_list))
@@ -43,6 +47,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
+            val started = SystemClock.elapsedRealtime()
             val loaded = withContext(Dispatchers.IO) {
                 try {
                     val assets = app.assets
@@ -51,9 +56,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val meta = assets.open("quran/quran-data.xml").use { it.readBytes() }
                     LoadState.Ready(QuranParser.load(hafs, text, meta))
                 } catch (e: Exception) {
+                    Log.e(TAG, "Quran text not loaded", e)
                     LoadState.Failed(e.message ?: e.toString())
                 }
             }
+            Log.i(TAG, "Quran text ${if (loaded is LoadState.Ready) "loaded" else "refused"} in ${SystemClock.elapsedRealtime() - started} ms")
             _quran.value = loaded
             val p = openOnStart
             if (loaded is LoadState.Ready && p != null && p.sura in 1..114 &&

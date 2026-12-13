@@ -58,4 +58,5 @@ jobs:
           git add fastlane/metadata/android/en-US/images/phoneScreenshots
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update app screenshots"
+          git pull --rebase -q origin "${GITHUB_REF_NAME}"
           git push

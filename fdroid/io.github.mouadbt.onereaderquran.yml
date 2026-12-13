@@ -1,0 +1,28 @@
+# Metadata for https://gitlab.com/fdroid/fdroiddata
+# Copy this file to metadata/io.github.mouadbt.onereaderquran.yml in a fork of fdroiddata,
+# then open a merge request. See fdroid/SUBMIT.md.
+Categories:
+  - Reading
+License: GPL-3.0-or-later
+AuthorName: mouadbt
+SourceCode: https://github.com/mouadbt/OneReaderQuran
+IssueTracker: https://github.com/mouadbt/OneReaderQuran/issues
+Changelog: https://github.com/mouadbt/OneReaderQuran/releases
+
+AutoName: OneReader Quran
+
+RepoType: git
+Repo: https://github.com/mouadbt/OneReaderQuran.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

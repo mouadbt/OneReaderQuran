@@ -1,0 +1,1 @@
+First test release: surah, juz and hizb browsing, reader with the official King Fahd Complex text and font, bookmarks with several lists, search, settings.

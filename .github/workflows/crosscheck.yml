@@ -1,0 +1,37 @@
+name: Cross-check Quran text
+
+# Compares the bundled Quran text with other published copies (letters, harakat and pause
+# marks) and commits the report to tools/crosscheck-report.md. Never changes the text.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - tools/crosscheck_quran.py
+      - .github/workflows/crosscheck.yml
+
+permissions:
+  contents: write
+
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check Quran text
+        run: python3 tools/verify_quran.py
+
+      - name: Compare with other copies
+        run: python3 tools/crosscheck_quran.py
+
+      - name: Commit report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/crosscheck-report.md
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update Quran text cross-check report"
+          git pull --rebase -q origin "${GITHUB_REF_NAME}" || true
+          git push

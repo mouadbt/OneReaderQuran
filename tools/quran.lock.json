@@ -1,0 +1,21 @@
+{
+  "fetched_utc": "2026-12-13T09:51:48+00:00",
+  "files": {
+    "app/src/main/assets/quran/quran-uthmani.txt": {
+      "sha256": "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326",
+      "source": "https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=true&alef=true&tatweel=true&quranType=uthmani&outType=txt-2&agree=true",
+      "license": "Tanzil Project, CC BY 3.0, verbatim copies only"
+    },
+    "app/src/main/assets/quran/quran-data.xml": {
+      "sha256": "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a",
+      "source": "https://tanzil.net/res/text/metadata/quran-data.xml",
+      "license": "Tanzil Project"
+    },
+    "app/src/main/res/font/amiri_quran.ttf": {
+      "sha256": "e2a47644762d16bdfb6d33e0d8db8c6ff30beae84150ef5a705316bbd829455c",
+      "source": "https://github.com/aliftype/amiri/releases/download/1.003/Amiri-1.003.zip",
+      "release": "1.003",
+      "license": "SIL OFL 1.1"
+    }
+  }
+}

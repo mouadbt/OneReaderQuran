@@ -1,0 +1,82 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      # Stops the build if the Quran text, its metadata or the font differ in any way from the
+      # verified download (SHA-256), or if any surah, ayah, juz, hizb or page count is off.
+      - name: Check Quran data
+        run: python3 tools/verify_quran.py
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ORQ_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ORQ_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test and build
+        env:
+          ORQ_KEYSTORE_PASSWORD: ${{ secrets.ORQ_KEYSTORE_PASSWORD }}
+          ORQ_KEY_ALIAS: ${{ secrets.ORQ_KEY_ALIAS }}
+          ORQ_KEY_PASSWORD: ${{ secrets.ORQ_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: test -f build.log && python3 tools/ci_errors.py build.log
+
+      - name: Upload APKs
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: apks
+          path: app/build/outputs/apk/**/*.apk
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::No signed release APK. Add the ORQ_* signing secrets to the repository."
+            exit 1
+          fi
+          OUT="OneReaderQuran-${GITHUB_REF_NAME}.apk"
+          cp "$APK" "$OUT"
+          sha256sum "$OUT" > SHA256SUMS.txt
+          VC=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          NOTES="fastlane/metadata/android/en-US/changelogs/${VC}.txt"
+          gh release create "$GITHUB_REF_NAME" "$OUT" SHA256SUMS.txt \
+            --title "$GITHUB_REF_NAME" --notes-file "$NOTES" --prerelease --target "$GITHUB_SHA"

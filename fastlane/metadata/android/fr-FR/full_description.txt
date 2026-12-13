@@ -1,0 +1,11 @@
+<p>OneReader Quran est un lecteur de Coran simple et calme. Il fonctionne entièrement hors ligne, ne demande aucune permission et n'affiche aucune publicité.</p>
+<p><b>Texte vérifié.</b> Le texte est celui du Tanzil Project, écriture uthmani, riwayah Hafs, vérifié sur le Mushaf de Médine. Il est inclus tel quel, vérifié à chaque compilation et à chaque démarrage. Si le texte était modifié, l'application refuserait de l'afficher.</p>
+<ul>
+<li>Navigation par sourate, juz et hizb, avec les numéros de page du Mushaf de Médine</li>
+<li>Reprendre la lecture là où vous vous êtes arrêté</li>
+<li>Appui long sur un verset pour l'ajouter aux favoris, le copier ou le partager</li>
+<li>Un verset dans plusieurs listes de favoris à la fois, avec une note</li>
+<li>Recherche par nom de sourate, référence (2:255), page ou mots arabes</li>
+<li>Taille du texte, luminosité et mode nuit réglables</li>
+</ul>
+<p>Texte : Tanzil Project (tanzil.net), CC BY 3.0, sans modification. Police : Amiri Quran, SIL Open Font License.</p>

@@ -1,0 +1,1 @@
+Simple, offline Quran reader with verified text and a clean black and white look

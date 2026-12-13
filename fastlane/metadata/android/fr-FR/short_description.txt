@@ -1,0 +1,1 @@
+Lecteur de Coran simple et hors ligne, texte vérifié, style noir et blanc

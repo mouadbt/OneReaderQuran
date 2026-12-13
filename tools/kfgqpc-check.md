@@ -1,6 +1,6 @@
 # King Fahd Complex text check
 
-Run: 2026-12-13T10:57:46+00:00
+Run: 2026-12-13T16:08:51+00:00
 
 Text: https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/data/hafsData_v18.json
 compared ayah by ayah with https://api.quran.com/api/v4/quran/verses/qpc_hafs.

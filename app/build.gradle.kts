@@ -9,7 +9,7 @@ val keystorePath: String? = System.getenv("ORQ_KEYSTORE")
 
 android {
     namespace = "io.github.mouadbt.onereaderquran"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.mouadbt.onereaderquran"

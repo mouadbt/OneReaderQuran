@@ -536,7 +536,7 @@ private fun AyahText(
         style = TextStyle(
             fontFamily = QuranFont,
             fontSize = fontSize.sp,
-            lineHeight = (fontSize * 2.05f).sp,
+            lineHeight = (fontSize * 2.3f).sp,
             textAlign = TextAlign.Justify,
             textDirection = TextDirection.Rtl,
             color = cs.onSurface,

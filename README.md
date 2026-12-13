@@ -27,6 +27,6 @@ Pushing a tag such as `v0.1.0` publishes a signed APK as a GitHub release (needs
 
 ## Credits and licenses
 
-- Quran text and metadata: Tanzil Project, CC BY 3.0. Copyright (C) 2007-2021 Tanzil Project.
+- Quran text and metadata: Tanzil Project, CC BY 3.0. Copyright (C) 2007-2026 Tanzil Project.
 - Font: [Amiri Quran](https://github.com/aliftype/amiri) by Khaled Hosny, SIL Open Font License 1.1 (`app/src/main/assets/licenses/amiri-OFL.txt`).
 - App code: GPL-3.0-or-later ([LICENSE](LICENSE)).

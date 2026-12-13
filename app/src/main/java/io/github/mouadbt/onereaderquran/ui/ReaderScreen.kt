@@ -297,7 +297,7 @@ fun ReaderScreen(vm: AppViewModel, quran: Quran, target: Pos) {
                 if (quran.hasBasmalaHeader(sura)) {
                     item(key = "basmala") {
                         Text(
-                            quran.basmala,
+                            quran.basmalaHeader(sura),
                             fontFamily = QuranFont,
                             fontSize = (settings.textSize + 2).sp,
                             lineHeight = ((settings.textSize + 2) * 2f).sp,

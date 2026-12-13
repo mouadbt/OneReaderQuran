@@ -53,18 +53,22 @@ class QuranDataTest {
         assertEquals(240, quran.quarterOf(Pos(114, 6)))
     }
 
-    /** The app only ever shows the stored text; the basmala header may take an exact prefix off ayah 1. */
+    /** The app only ever shows the stored text; ayah 1 may be split at a word boundary for the basmala header. */
     @Test
     fun displayedTextIsTheStoredText() {
+        var split = 0
         for (a in quran.ayahs) {
             val body = quran.bodyOf(a)
             if (body != a.text) {
+                split++
                 assertEquals(1, a.aya)
                 assertTrue(a.sura != 1 && a.sura != 9)
-                assertEquals(a.text, quran.basmala + " " + body)
+                assertEquals(a.text, quran.basmalaHeader(a.sura) + " " + body)
                 assertTrue(body.isNotBlank())
             }
         }
+        // Tanzil writes the basmala at the start of ayah 1 of all 112 surahs other than 1 and 9.
+        assertEquals(112, split)
         assertEquals(quran.ayahs[0].text, quran.basmala)
     }
 

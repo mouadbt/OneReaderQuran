@@ -7,8 +7,8 @@ package io.github.mouadbt.onereaderquran.data
  * refuses to show the text if the files on the device do not match them.
  */
 object QuranIntegrity {
-    const val TEXT_SHA256 = ""
-    const val META_SHA256 = ""
+    const val TEXT_SHA256 = "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326"
+    const val META_SHA256 = "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a"
 
     const val AYAH_COUNT = 6236
 

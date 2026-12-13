@@ -53,16 +53,46 @@ class Quran(val ayahs: List<Ayah>, val meta: QuranMeta) {
         return ayahs.subList(s.start, s.start + s.ayas)
     }
 
+    private fun letters(s: String): String = buildString {
+        for (c in s) {
+            if (c == ' ' || c == '\u0640' || Character.getType(c) == Character.NON_SPACING_MARK.toInt()) continue
+            append(c)
+        }
+    }
+
+    private val basmalaLetters = letters(basmala)
+
     /**
-     * In the Tanzil text the first ayah of most surahs starts with the basmala, followed by a space.
-     * The app shows that basmala as a header above the surah, like the printed Mushaf, and the rest
-     * of the ayah in the text. Returns the part shown in the text flow; the stored text is unchanged.
+     * In the Tanzil text the first ayah of every surah except 1 and 9 starts with the basmala
+     * (its first four words). Returns the index of the space after those words, or -1.
+     * A prefix only counts when its letters are exactly the basmala's letters.
+     */
+    private fun basmalaEnd(a: Ayah): Int {
+        if (a.aya != 1 || a.sura == 1 || a.sura == 9) return -1
+        var spaces = 0
+        for ((i, c) in a.text.withIndex()) {
+            if (c == ' ' && ++spaces == 4) {
+                return if (letters(a.text.substring(0, i)) == basmalaLetters) i else -1
+            }
+        }
+        return -1
+    }
+
+    /**
+     * The part of an ayah shown in the text flow. When ayah 1 starts with the basmala, the
+     * basmala is shown as a header above the surah instead (like the printed Mushaf), so the text
+     * is only split at a word boundary; no character is changed or dropped.
      */
     fun bodyOf(a: Ayah): String {
-        if (a.aya == 1 && a.sura != 1 && a.sura != 9 && a.text.startsWith("$basmala ")) {
-            return a.text.substring(basmala.length + 1)
-        }
-        return a.text
+        val end = basmalaEnd(a)
+        return if (end < 0) a.text else a.text.substring(end + 1)
+    }
+
+    /** The basmala header for a surah, exactly as written at the start of its first ayah. */
+    fun basmalaHeader(sura: Int): String {
+        val a = ayah(sura, 1)
+        val end = basmalaEnd(a)
+        return if (end < 0) basmala else a.text.substring(0, end)
     }
 
     /** True when a basmala header is shown above this surah. */

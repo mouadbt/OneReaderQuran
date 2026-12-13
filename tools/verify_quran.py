@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,10 +116,14 @@ def main():
     if sajdas != SAJDA:
         warnings.append(f"sajdah positions differ from the expected list: {sajdas}")
 
-    # Basmala layout (information only: the app shows the basmala as a header when the first ayah starts with it)
-    basmala = ayahs[0][2] if ayahs else ""
-    with_b = [s for s, a, t in ayahs if a == 1 and s not in (1, 9) and t.startswith(basmala + " ")]
-    print(f"surahs whose first ayah starts with the basmala text: {len(with_b)} of 112")
+    # Basmala layout: the app shows the first four words of ayah 1 (surahs other than 1 and 9) as a
+    # header when their letters are the basmala's. All 112 surahs must match, or the layout is wrong.
+    def letters(x):
+        return "".join(c for c in x if c != " " and c != "\u0640" and unicodedata.category(c) != "Mn")
+    basmala = letters(ayahs[0][2]) if ayahs else ""
+    split = [s for s, a, t in ayahs if a == 1 and s not in (1, 9) and letters(" ".join(t.split(" ")[:4])) == basmala]
+    if len(split) != 112:
+        err(f"basmala prefix found in {len(split)} of 112 surahs")
 
     for w in warnings:
         print(f"::warning::{w}")
